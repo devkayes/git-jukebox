@@ -27,7 +27,7 @@ Each commit plays a short tune (half a bar). The notes come from the commit's SH
 | the author 🎹 | their own instrument and colour |
 | a longer message | a little louder |
 
-Play the whole history as a song, skip around, play a single commit with ♪, change the speed, and share a link like `?repo=owner/name`.
+Play the latest commits as a song (tap 📼 for up to 300), try the 🎧 demo, skip around, play a single commit with ♪, change the speed, and share a link like `?repo=owner/name`.
 
 **Keys:** `Space` play or pause, `←` `→` previous or next commit.
 
@@ -50,9 +50,10 @@ Without a token, GitHub allows 60 API requests an hour **per IP address**. Every
 
 The jukebox goes easy on it:
 
-- it asks `/rate_limit` first (free) and tells you plainly when the budget is empty and when it resets,
-- a repo costs one request per 100 commits, at most 3, and fewer when the budget is low,
-- each repo is kept in localStorage for 30 minutes, so reloads and shared links cost nothing.
+- it asks `/rate_limit` first (free) and tells you plainly when the budget is empty, how much was used and when it resets,
+- a song is the latest 15 commits, in **one** request; older history (up to 300) loads only when you tap 📼,
+- each repo is kept in localStorage for 30 minutes, so reloads and shared links cost nothing,
+- the 🎧 demo plays a saved song with no GitHub requests at all.
 
 To skip the shared limit, open **GitHub token** on the page and paste a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with no extra permissions (5,000 requests an hour). It's kept in your browser's localStorage and only ever sent to `api.github.com`.
 
@@ -65,6 +66,7 @@ js/github.js     reads commits from the GitHub API
 js/music.js      turns a commit into notes (pure functions)
 js/audio.js      a tiny Web Audio synth and drum kit
 js/app.js        player, visualizer and UI
+demo.json        a saved song so the demo works without GitHub
 test/            node:test unit tests
 ```
 

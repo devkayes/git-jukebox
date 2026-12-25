@@ -118,6 +118,8 @@ a { color: var(--cyan); }
   cursor: pointer;
 }
 .chips button:hover { border-color: var(--yellow); color: var(--yellow); }
+.chips .chip-demo { border-style: solid; border-color: var(--green); color: var(--green); }
+.btn-more { margin-top: 10px; background: var(--cyan); box-shadow: 0 5px 0 #138a8c; }
 
 .settings { margin-top: 10px; color: var(--muted); }
 .settings summary { cursor: pointer; font-weight: 600; }

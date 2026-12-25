@@ -1,4 +1,4 @@
-import { parseRepo, fetchCommits } from './github.js';
+import { parseRepo, fetchCommits, QUICK_COMMITS, MAX_COMMITS } from './github.js';
 import { commitToMotif, KINDS } from './music.js';
 import { Synth } from './audio.js';
 
@@ -14,7 +14,7 @@ const ui = {
   author: $('now-author'), date: $('now-date'),
   play: $('btn-play'), stop: $('btn-stop'), prev: $('btn-prev'), next: $('btn-next'),
   speed: $('speed'), volume: $('volume'), share: $('btn-share'),
-  bar: $('progress-bar'), counter: $('counter'), repoName: $('repo-name'),
+  bar: $('progress-bar'), counter: $('counter'), repoName: $('repo-name'), more: $('btn-more'), demo: $('btn-demo'),
   viz: $('viz'), legend: $('legend'), tracks: $('tracks'), bgNotes: document.querySelector('.bg-notes'),
 };
 
@@ -86,7 +86,21 @@ function floatNote(hue) {
 
 // ---------- loading ----------
 
-async function loadRepo(raw, { quiet = false } = {}) {
+function showRepo(repo, commits, { canLoadMore = false } = {}) {
+  state.repo = repo;
+  state.commits = commits;
+  state.motifs = commits.map(commitToMotif);
+  state.current = -1;
+  renderTracks();
+  ui.player.hidden = false;
+  ui.repoName.textContent = repo.full;
+  ui.recordText.textContent = repo.name.charAt(0).toUpperCase();
+  ui.more.hidden = !canLoadMore;
+  updateCounter();
+  showCommit(0, { soft: true });
+}
+
+async function loadRepo(raw, { quiet = false, want = QUICK_COMMITS } = {}) {
   const repo = parseRepo(raw);
   if (!repo) {
     say('Hmm, that doesn\'t look like a repo. Try owner/name, like vercel/ms.', 'error');
@@ -98,30 +112,38 @@ async function loadRepo(raw, { quiet = false } = {}) {
   ui.input.value = repo.full;
   say(`Digging through ${repo.full}… 🔍`);
   try {
-    const { commits, remaining, partial, cached } = await fetchCommits(repo, {
+    const { commits, remaining, partial, complete, cached } = await fetchCommits(repo, {
+      want,
       token: localStorage.getItem(TOKEN_KEY) || '',
       onProgress: (n) => say(`Digging through ${repo.full}… ${n} commits so far 🔍`),
     });
-    state.repo = repo;
-    state.commits = commits;
-    state.motifs = commits.map(commitToMotif);
-    state.current = -1;
-    renderTracks();
-    ui.player.hidden = false;
-    ui.repoName.textContent = repo.full;
-    ui.recordText.textContent = repo.name.charAt(0).toUpperCase();
-    updateCounter();
-    showCommit(0, { soft: true });
+    showRepo(repo, commits, { canLoadMore: !complete && commits.length < MAX_COMMITS });
     history.replaceState(null, '', shareUrl(repo));
     const n = commits.length;
-    const scope = partial ? ` (the latest ${n}, GitHub's free limit is running low)` : n >= 300 ? ' (the latest 300)' : '';
+    const scope = complete ? (n === 1 ? '' : ' (the whole history)')
+      : partial ? ` (the latest ${n}, GitHub's free limit is running low)` : ` (the latest ${n})`;
     const budget = cached ? ' From this browser\'s memory, no GitHub requests used.'
       : remaining !== null && !localStorage.getItem(TOKEN_KEY) && remaining < 20 ? ` ${remaining} free GitHub requests left this hour.` : '';
-    say(`${n} commits loaded${scope}. Press ▶${quiet ? ' to play.' : '!'}${budget}`, 'ok');
+    say(`${n} commit${n === 1 ? '' : 's'} loaded${scope}. Press ▶${quiet ? ' to play.' : '!'}${budget}`, 'ok');
   } catch (err) {
     say(err.message || 'Something went wrong. Try again.', 'error');
   } finally {
     state.loading = false;
+  }
+}
+
+async function playDemo() {
+  if (state.loading) return;
+  stopSong();
+  try {
+    const res = await fetch('demo.json');
+    const data = await res.json();
+    const repo = parseRepo(data.repo);
+    showRepo(repo, data.commits);
+    ui.input.value = repo.full;
+    say(`Demo: ${data.commits.length} saved commits from ${repo.full}, no GitHub requests needed. Press ▶!`, 'ok');
+  } catch {
+    say('The demo didn\'t load. Check your connection and try again.', 'error');
   }
 }
 
@@ -321,6 +343,9 @@ ui.chips.addEventListener('click', (e) => {
   const repo = e.target.dataset && e.target.dataset.repo;
   if (repo) loadRepo(repo);
 });
+
+ui.demo.addEventListener('click', (e) => { e.stopPropagation(); playDemo(); });
+ui.more.addEventListener('click', () => { if (state.repo) loadRepo(state.repo.full, { want: MAX_COMMITS }); });
 
 ui.tokenSave.addEventListener('click', () => {
   const t = ui.token.value.trim();

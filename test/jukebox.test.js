@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRepo, fetchCommits, slimCommit, readCache, MAX_COMMITS } from '../js/github.js';
+import { parseRepo, fetchCommits, slimCommit, readCache, MAX_COMMITS, QUICK_COMMITS } from '../js/github.js';
 import { commitKind, commitToMotif, STEPS_PER_COMMIT } from '../js/music.js';
 
 test('parseRepo understands the usual ways people paste a repo', () => {
@@ -75,12 +75,14 @@ function fakeApi(total, { remaining = 60, failPage = 0, failWith } = {}) {
   const fetchImpl = async (url) => {
     calls.push(url);
     if (url.endsWith('/rate_limit')) {
-      return { ok: true, status: 200, headers: new Map(), json: async () => ({ resources: { core: { limit: 60, remaining: left, reset: 1700000000 } } }) };
+      return { ok: true, status: 200, headers: new Map(), json: async () => ({ resources: { core: { limit: 60, remaining: left, used: 60 - left, reset: 1700000000 } } }) };
     }
-    const page = Number(new URL(url).searchParams.get('page'));
+    const q = new URL(url).searchParams;
+    const page = Number(q.get('page'));
+    const per = Number(q.get('per_page'));
     if (page === failPage) return failWith;
     left--;
-    const body = commits.slice((page - 1) * 100, page * 100);
+    const body = commits.slice((page - 1) * per, page * per);
     return { ok: true, status: 200, headers: new Map([['x-ratelimit-remaining', String(left)]]), json: async () => body };
   };
   const apiCalls = () => calls.filter((u) => !u.endsWith('/rate_limit')).length;
@@ -88,7 +90,24 @@ function fakeApi(total, { remaining = 60, failPage = 0, failWith } = {}) {
 }
 
 const R = { owner: 'o', name: 'r', full: 'o/r' };
-const opts = (fetchImpl) => ({ fetchImpl, useCache: false });
+const opts = (fetchImpl, want = MAX_COMMITS) => ({ fetchImpl, useCache: false, want });
+
+test('by default a load is one request for the latest 15 commits', async () => {
+  const { fetchImpl, calls, apiCalls } = fakeApi(450);
+  const out = await fetchCommits(R, { fetchImpl, useCache: false });
+  assert.equal(apiCalls(), 1);
+  assert.match(calls.at(-1), /per_page=15&page=1$/);
+  assert.equal(out.commits.length, QUICK_COMMITS);
+  assert.equal(out.commits.at(-1).message, 'commit 450');
+  assert.equal(out.complete, false);
+});
+
+test('a small repo is marked complete', async () => {
+  const { fetchImpl } = fakeApi(9);
+  const out = await fetchCommits(R, { fetchImpl, useCache: false });
+  assert.equal(out.commits.length, 9);
+  assert.equal(out.complete, true);
+});
 
 test('fetchCommits checks the free rate limit first, then pages, caps and returns oldest first', async () => {
   const { fetchImpl, calls, apiCalls } = fakeApi(450);
@@ -107,11 +126,12 @@ test('fetchCommits stops on a short page', async () => {
   const out = await fetchCommits(R, opts(fetchImpl));
   assert.equal(out.commits.length, 42);
   assert.equal(apiCalls(), 1);
+  assert.equal(out.complete, true);
 });
 
 test('an empty budget makes no commit requests and says so plainly', async () => {
   const { fetchImpl, apiCalls } = fakeApi(42, { remaining: 0 });
-  await assert.rejects(fetchCommits(R, opts(fetchImpl)), /shares them/);
+  await assert.rejects(fetchCommits(R, opts(fetchImpl)), /used 60 of 60/);
   assert.equal(apiCalls(), 0);
 });
 
@@ -158,12 +178,16 @@ test('a second load of the same repo comes from the cache with no requests', asy
   };
   try {
     const { fetchImpl, calls } = fakeApi(42);
-    await fetchCommits(R, { fetchImpl });
+    await fetchCommits(R, { fetchImpl, want: 300 });
     const before = calls.length;
-    const again = await fetchCommits({ owner: 'O', name: 'R', full: 'O/R' }, { fetchImpl });
+    const again = await fetchCommits({ owner: 'O', name: 'R', full: 'O/R' }, { fetchImpl, want: 300 });
     assert.equal(calls.length, before);
     assert.equal(again.cached, true);
     assert.equal(again.commits.length, 42);
+    const quick = await fetchCommits(R, { fetchImpl });
+    assert.equal(calls.length, before, 'a quick load reuses the deeper copy');
+    assert.equal(quick.commits.length, 15);
+    assert.equal(quick.commits.at(-1).message, 'commit 42');
     assert.equal(readCache(R, Date.now() + 31 * 60 * 1000), null, 'expires after 30 minutes');
   } finally {
     delete globalThis.localStorage;

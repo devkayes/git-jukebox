@@ -1,0 +1,326 @@
+{
+ "repo": "vercel/ms",
+ "note": "A snapshot of vercel/ms (MIT) shipped with the app so the demo never needs GitHub.",
+ "commits": [
+  {
+   "sha": "78ce59eab01c197b9133bf9752ae01fbc11f4976",
+   "short": "78ce59e",
+   "message": "Switch to `pnpm` and run tests against `edge-runtime`. (#188)",
+   "author": "Lee Robinson",
+   "avatar": "",
+   "date": "2022-06-26T12:45:45-05:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/78ce59eab01c197b9133bf9752ae01fbc11f4976"
+  },
+  {
+   "sha": "dfd18036f359a3b80bf38d3d8c0bb850c0dc9b66",
+   "short": "dfd1803",
+   "message": "Add types to package exports (#191)",
+   "author": "Maxim",
+   "avatar": "",
+   "date": "2023-06-16T10:38:41+03:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/dfd18036f359a3b80bf38d3d8c0bb850c0dc9b66"
+  },
+  {
+   "sha": "f150c1cfc73a8c08cfdb191b253a33d55462c327",
+   "short": "f150c1c",
+   "message": "feat: add `parse()` and `format()` exports (#213)",
+   "author": "Steven",
+   "avatar": "",
+   "date": "2024-03-19T16:52:07-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/f150c1cfc73a8c08cfdb191b253a33d55462c327"
+  },
+  {
+   "sha": "fe5338229cfdac6822891dcb9c24660b4d2e612b",
+   "short": "fe53382",
+   "message": "chore(docs): add advanced usage section (#214)",
+   "author": "Steven",
+   "avatar": "",
+   "date": "2024-03-20T14:34:17-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/fe5338229cfdac6822891dcb9c24660b4d2e612b"
+  },
+  {
+   "sha": "8b5923d1d86c84a9f6aba8022d416dcf2361aa8d",
+   "short": "8b5923d",
+   "message": "docs(readme): small text (vaues -> values) (#204)",
+   "author": "Jonghyeon Ko",
+   "avatar": "",
+   "date": "2024-07-16T21:48:47+09:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/8b5923d1d86c84a9f6aba8022d416dcf2361aa8d"
+  },
+  {
+   "sha": "c6567afe730078f994853710f8958006c3034b40",
+   "short": "c6567af",
+   "message": "fix CI: run (and pass) on `main`, not `master` (#227)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-07-28T13:14:01-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/c6567afe730078f994853710f8958006c3034b40"
+  },
+  {
+   "sha": "b5d05a52789e7bacf0bae3cce5be4737e126e898",
+   "short": "b5d05a5",
+   "message": "breaking change!: change minimum node version to 18 (#226)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-07-29T08:55:24-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/b5d05a52789e7bacf0bae3cce5be4737e126e898"
+  },
+  {
+   "sha": "eef5506db33ffa6da9ed9ca2893a9cf664949e5b",
+   "short": "eef5506",
+   "message": "chore:(ci): parallelize tests (#229)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-07-29T15:39:41-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/eef5506db33ffa6da9ed9ca2893a9cf664949e5b"
+  },
+  {
+   "sha": "c3321e418ea3bebc4c047eeec6125c68fbc6730f",
+   "short": "c3321e4",
+   "message": "chore(deps): update build dependencies (#233)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-07-30T10:22:43-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/c3321e418ea3bebc4c047eeec6125c68fbc6730f"
+  },
+  {
+   "sha": "232907950f7a5e5aa490d3302ef42ff1cbdb87fb",
+   "short": "2329079",
+   "message": "chore(deps): update jest and pnpm (#234)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-07-30T11:08:25-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/232907950f7a5e5aa490d3302ef42ff1cbdb87fb"
+  },
+  {
+   "sha": "f9f2d2451248113acdfefdbb04c71e0310eb43f4",
+   "short": "f9f2d24",
+   "message": "updates lint staged and husky (#238)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-07-30T11:25:47-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/f9f2d2451248113acdfefdbb04c71e0310eb43f4"
+  },
+  {
+   "sha": "f95806306c9b2c42a58ced4261063f9cf4b66d34",
+   "short": "f958063",
+   "message": "breaking change!: drop support for IE and fix lint failures (#244)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-07-31T09:16:57-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/f95806306c9b2c42a58ced4261063f9cf4b66d34"
+  },
+  {
+   "sha": "3fc7f41c7bfb13256ae929c2e4bd5db91431a0b0",
+   "short": "3fc7f41",
+   "message": "breaking change!: move `ms` to a named export (#243)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-07-31T10:21:36-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/3fc7f41c7bfb13256ae929c2e4bd5db91431a0b0"
+  },
+  {
+   "sha": "1f4c5fa4342386819f3a0429dfc8f7d57e3da26d",
+   "short": "1f4c5fa",
+   "message": "pre-normalize repository field in `package.json` (#246)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-07-31T10:40:17-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/1f4c5fa4342386819f3a0429dfc8f7d57e3da26d"
+  },
+  {
+   "sha": "94c9dfccb41f0ab276309f23051ab29f3a91f122",
+   "short": "94c9dfc",
+   "message": "100% test coverage (#245)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-07-31T10:51:54-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/94c9dfccb41f0ab276309f23051ab29f3a91f122"
+  },
+  {
+   "sha": "2414a8f93c00d7dfa765ad82b937112305b718c8",
+   "short": "2414a8f",
+   "message": "Added list of unit formats to docs (#225)",
+   "author": "siddhant-nair",
+   "avatar": "",
+   "date": "2025-08-10T16:45:44+05:30",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/2414a8f93c00d7dfa765ad82b937112305b718c8"
+  },
+  {
+   "sha": "77300c3351ff58c9d7bc7ae87fe0defec90d05e7",
+   "short": "77300c3",
+   "message": "docs: add installation instructions (#222)",
+   "author": "Ashcon Partovi",
+   "avatar": "",
+   "date": "2025-08-10T04:30:16-07:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/77300c3351ff58c9d7bc7ae87fe0defec90d05e7"
+  },
+  {
+   "sha": "5646c329f9b2432a3697afe82f77e18b734b0e28",
+   "short": "5646c32",
+   "message": "update license year (#250)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-11T09:22:05-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/5646c329f9b2432a3697afe82f77e18b734b0e28"
+  },
+  {
+   "sha": "0d5ab182ef22686cb4086fe9b67b1276bcb644ef",
+   "short": "0d5ab18",
+   "message": "simplify regex (#248)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-14T10:00:39-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/0d5ab182ef22686cb4086fe9b67b1276bcb644ef"
+  },
+  {
+   "sha": "3ba274e015722cbe1cdaa40f14f8c2954d8df0f3",
+   "short": "3ba274e",
+   "message": "add support for months (#251)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-19T09:59:49-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/3ba274e015722cbe1cdaa40f14f8c2954d8df0f3"
+  },
+  {
+   "sha": "2c668929063d9194ff7d5acba4f2ba86ecb9070b",
+   "short": "2c66892",
+   "message": "added year format to fmtShort and fmtLong (#198)",
+   "author": "Alex",
+   "avatar": "",
+   "date": "2025-08-19T13:04:37-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/2c668929063d9194ff7d5acba4f2ba86ecb9070b"
+  },
+  {
+   "sha": "5e40ced47173d4fdb40e237f02f9dbd3b2682878",
+   "short": "5e40ced",
+   "message": "adds week format to fmtShort and fmtLong (#249)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-19T13:14:30-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/5e40ced47173d4fdb40e237f02f9dbd3b2682878"
+  },
+  {
+   "sha": "4b85938394832e62e6e25cca5c151bbc97fe26e2",
+   "short": "4b85938",
+   "message": "chore(style): revert back to ternary (#252)",
+   "author": "Steven",
+   "avatar": "",
+   "date": "2025-08-19T13:53:20-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/4b85938394832e62e6e25cca5c151bbc97fe26e2"
+  },
+  {
+   "sha": "f22de5d12f69816bdd95a530764bc922ba4418c7",
+   "short": "f22de5d",
+   "message": "release canary on merges to main (#253)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-25T16:37:59-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/f22de5d12f69816bdd95a530764bc922ba4418c7"
+  },
+  {
+   "sha": "e8c36017cb62c3cba28f7b5cdd1ea9d443706e5e",
+   "short": "e8c3601",
+   "message": "adds logo (#256)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-26T11:39:12-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/e8c36017cb62c3cba28f7b5cdd1ea9d443706e5e"
+  },
+  {
+   "sha": "b7ca69fd0615e25587433d38f35555585283b79d",
+   "short": "b7ca69f",
+   "message": "`LICENSE.md` -> `LICENSE` (#258)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-26T13:45:13-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/b7ca69fd0615e25587433d38f35555585283b79d"
+  },
+  {
+   "sha": "cd5b2dfb6b3dd45d9f2cb52f92f3416503dbb553",
+   "short": "cd5b2df",
+   "message": "add back default export (#259)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-26T14:28:34-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/cd5b2dfb6b3dd45d9f2cb52f92f3416503dbb553"
+  },
+  {
+   "sha": "567c72450037c08f543e61009b438f3dc020a233",
+   "short": "567c724",
+   "message": "use \"nightly\" tag instead of \"canary\" and target 4.x for next major (#262)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-26T21:45:07-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/567c72450037c08f543e61009b438f3dc020a233"
+  },
+  {
+   "sha": "ec68f6e567e603789bd50834b9a94b7c6fac8544",
+   "short": "ec68f6e",
+   "message": "breaking change!: remove default export (#267)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-27T09:58:02-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/ec68f6e567e603789bd50834b9a94b7c6fac8544"
+  },
+  {
+   "sha": "c2ef9ab6fbcc55ed798a5ebbb06d31ba2373b4a1",
+   "short": "c2ef9ab",
+   "message": "don't minify or use source maps (#266)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-27T09:58:18-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/c2ef9ab6fbcc55ed798a5ebbb06d31ba2373b4a1"
+  },
+  {
+   "sha": "6ec025f7e35899c436aaa0fbac57657af81467d3",
+   "short": "6ec025f",
+   "message": "breaking change!: only ship ESM (and drop Node 18) (#264)",
+   "author": "Dimitri Mitropoulos",
+   "avatar": "",
+   "date": "2025-08-27T09:59:34-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/6ec025f7e35899c436aaa0fbac57657af81467d3"
+  },
+  {
+   "sha": "4ff48cec099f0514c3e9bbca18706c9c21122bfb",
+   "short": "4ff48ce",
+   "message": "chore: minimumReleaseAge: 2880 (#289)",
+   "author": "Steven",
+   "avatar": "",
+   "date": "2026-05-20T18:20:35-04:00",
+   "parents": 1,
+   "url": "https://github.com/vercel/ms/commit/4ff48cec099f0514c3e9bbca18706c9c21122bfb"
+  }
+ ]
+}

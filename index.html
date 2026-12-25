@@ -33,11 +33,12 @@
       <button type="button" data-repo="expressjs/cors">expressjs/cors</button>
       <button type="button" data-repo="vercel/ms">vercel/ms</button>
       <button type="button" data-repo="sindresorhus/slugify">sindresorhus/slugify</button>
+      <button type="button" id="btn-demo" class="chip-demo" title="Plays a saved song, no GitHub needed">🎧 demo</button>
     </div>
 
     <details class="settings">
       <summary>⚙️ GitHub token (optional)</summary>
-      <p>Without a token, GitHub allows 60 requests an hour, shared by everyone on your internet connection. On mobile data that can be a lot of people. Each repo takes 1 to 3 requests, and repeat visits use a saved copy for 30 minutes. A token gives you your own 5,000 an hour. It stays in this browser only and is sent straight to GitHub.</p>
+      <p>Without a token, GitHub allows 60 requests an hour per internet address, and other apps, devices or even other homes on the same address share them. A song takes 1 request (older history takes up to 3 more), and a saved copy is reused for 30 minutes. A token gives you your own 5,000 an hour. It stays in this browser only and is sent straight to GitHub.</p>
       <div class="token-row">
         <input id="token-input" type="password" placeholder="ghp_… (read-only, no scopes needed)" spellcheck="false" />
         <button type="button" id="token-save" class="btn btn-small">Save</button>
@@ -91,6 +92,7 @@
 
         <div class="progress"><div class="bar" id="progress-bar"></div></div>
         <p class="counter"><span id="repo-name">repo</span> · <span id="counter">0 / 0</span></p>
+        <button type="button" class="btn btn-small btn-more" id="btn-more" hidden>📼 Load older commits (up to 300)</button>
       </div>
 
       <canvas id="viz" class="viz" width="900" height="140" aria-hidden="true"></canvas>

@@ -4,13 +4,14 @@
 // mobile network many people share one IP, so the budget can be gone before
 // you've made a single request. To be kind to it we:
 //   - ask /rate_limit first (that call is free) and say plainly if it's empty,
-//   - fetch only the commit list, 100 per request, at most 3 requests,
+//   - by default fetch only the latest 15 commits, in a single request,
+//   - fetch deeper history (up to 300, 100 per request) only when asked,
 //   - fetch fewer pages when only a few requests are left,
 //   - cache each repo in localStorage for 30 minutes.
 
+export const QUICK_COMMITS = 15;
 export const MAX_COMMITS = 300;
 const PER_PAGE = 100;
-const MAX_PAGES = MAX_COMMITS / PER_PAGE;
 const CACHE_PREFIX = 'git-jukebox:cache:';
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const NAME = /^[A-Za-z0-9_.-]{1,100}$/;
@@ -52,11 +53,12 @@ function clock(resetSeconds) {
   return `at ${new Date(resetSeconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 }
 
-export function rateLimitMessage(resetSeconds, hasToken) {
+export function rateLimitMessage(resetSeconds, hasToken, used) {
   if (hasToken) return `Your token's GitHub limit is used up. It resets ${clock(resetSeconds)}.`;
-  return 'GitHub allows 60 requests an hour without a token, and everyone on your internet connection shares them ' +
-    `(on mobile data that can be lots of people). They're used up for now and reset ${clock(resetSeconds)}. ` +
-    'Add a free token in ⚙️ settings to skip the wait.';
+  const count = Number.isFinite(used) && used > 0 ? `${used} of 60` : 'all 60';
+  return `GitHub says your internet address has used ${count} of its free requests this hour, so it's paused until ${clock(resetSeconds).replace(/^at /, '')}. ` +
+    'git-jukebox only uses 1 per song, so the rest came from other apps or devices, or from other homes, since many internet providers share one address. ' +
+    'Play the demo meanwhile, or add a free token in ⚙️ settings to get your own 5,000.';
 }
 
 async function explain(res, repo, hasToken) {
@@ -105,7 +107,7 @@ export async function checkRateLimit({ token, fetchImpl = globalThis.fetch } = {
     const body = await res.json();
     const core = body && body.resources && body.resources.core;
     if (!core || typeof core.remaining !== 'number') return null;
-    return { remaining: core.remaining, limit: core.limit, reset: core.reset };
+    return { remaining: core.remaining, limit: core.limit, reset: core.reset, used: core.used };
   } catch {
     return null;
   }
@@ -152,26 +154,32 @@ export function writeCache(repo, data, now = Date.now()) {
 
 // ---------- fetching ----------
 
-// Returns { commits (oldest first), remaining, partial, cached }.
-export async function fetchCommits(repo, { token, fetchImpl = globalThis.fetch, onProgress, useCache = true } = {}) {
-  if (useCache) {
-    const hit = readCache(repo);
-    if (hit) return { commits: hit.commits, remaining: null, partial: !!hit.partial, cached: true };
+// Returns { commits (oldest first), remaining, partial, complete, cached }.
+// `want` is how many of the latest commits to get: 15 by default, up to 300.
+// `complete` is true when the repo has no older commits than the ones returned.
+export async function fetchCommits(repo, { want = QUICK_COMMITS, token, fetchImpl = globalThis.fetch, onProgress, useCache = true } = {}) {
+  want = Math.max(1, Math.min(MAX_COMMITS, want));
+  const hit = useCache ? readCache(repo) : null;
+  if (hit && (hit.commits.length >= want || hit.complete)) {
+    return { commits: hit.commits.slice(-want), remaining: null, partial: false, complete: !!hit.complete && hit.commits.length <= want, cached: true };
   }
 
-  let maxPages = MAX_PAGES;
+  const perPage = Math.min(PER_PAGE, want);
+  const pagesNeeded = Math.ceil(want / perPage);
+  let maxPages = pagesNeeded;
   const limit = await checkRateLimit({ token, fetchImpl });
   if (limit) {
-    if (limit.remaining < 1) throw new GitHubError(rateLimitMessage(limit.reset, !!token), 'ratelimit');
-    // Leave one request spare when we can, so loading one more repo still works.
-    maxPages = Math.max(1, Math.min(MAX_PAGES, limit.remaining - 1));
+    if (limit.remaining < 1) throw new GitHubError(rateLimitMessage(limit.reset, !!token, limit.used), 'ratelimit');
+    // For deep loads, leave one request spare when we can, so a quick load still works afterwards.
+    if (pagesNeeded > 1) maxPages = Math.max(1, Math.min(pagesNeeded, limit.remaining - 1));
   }
 
   const all = [];
   let remaining = limit ? limit.remaining : null;
   let partial = false;
+  let complete = false;
   for (let page = 1; page <= maxPages; page++) {
-    const url = `https://api.github.com/repos/${repo.owner}/${repo.name}/commits?per_page=${PER_PAGE}&page=${page}`;
+    const url = `https://api.github.com/repos/${repo.owner}/${repo.name}/commits?per_page=${perPage}&page=${page}`;
     let res;
     try {
       res = await fetchImpl(url, { headers: headersFor(token) });
@@ -179,8 +187,8 @@ export async function fetchCommits(repo, { token, fetchImpl = globalThis.fetch, 
       if (all.length) { partial = true; break; }
       throw new GitHubError("Couldn't reach GitHub. Are you online?", 'network');
     }
-    const left = Number(header(res, 'x-ratelimit-remaining'));
-    if (Number.isFinite(left) && header(res, 'x-ratelimit-remaining') !== null) remaining = left;
+    const leftHeader = header(res, 'x-ratelimit-remaining');
+    if (leftHeader !== null && Number.isFinite(Number(leftHeader))) remaining = Number(leftHeader);
     if (!res.ok) {
       const err = await explain(res, repo.full, !!token);
       // Keep what we already have rather than throwing it away.
@@ -191,11 +199,12 @@ export async function fetchCommits(repo, { token, fetchImpl = globalThis.fetch, 
     if (!Array.isArray(batch)) throw new GitHubError('GitHub sent something odd. Try again.', 'http');
     all.push(...batch.map(slimCommit));
     if (onProgress) onProgress(all.length);
-    if (batch.length < PER_PAGE) break;
-    if (page === maxPages && maxPages < MAX_PAGES) partial = true;
+    if (batch.length < perPage) { complete = true; break; }
+    if (page === maxPages && maxPages < pagesNeeded) partial = true;
   }
 
-  const commits = all.slice(0, MAX_COMMITS).reverse();
-  writeCache(repo, { commits, partial });
-  return { commits, remaining, partial, cached: false };
+  const commits = all.slice(0, want).reverse();
+  // Don't let a quick load replace a deeper copy that's still fresh.
+  if (!hit || commits.length >= hit.commits.length) writeCache(repo, { commits, complete });
+  return { commits, remaining, partial, complete, cached: false };
 }
