@@ -1,8 +1,7 @@
 import { parseRepo, fetchCommits, QUICK_COMMITS, MAX_COMMITS } from './github.js';
-import { commitToMotif, KINDS } from './music.js';
+import { commitToMotif, songStyle, KINDS } from './music.js';
 import { Synth } from './audio.js';
 
-const BPM = 128;
 const TOKEN_KEY = 'git-jukebox:token';
 const $ = (id) => document.getElementById(id);
 
@@ -14,7 +13,7 @@ const ui = {
   author: $('now-author'), date: $('now-date'),
   play: $('btn-play'), stop: $('btn-stop'), prev: $('btn-prev'), next: $('btn-next'),
   speed: $('speed'), volume: $('volume'), share: $('btn-share'),
-  bar: $('progress-bar'), counter: $('counter'), repoName: $('repo-name'), more: $('btn-more'), demo: $('btn-demo'),
+  bar: $('progress-bar'), counter: $('counter'), repoName: $('repo-name'), songId: $('song-id'), more: $('btn-more'), demo: $('btn-demo'),
   viz: $('viz'), legend: $('legend'), tracks: $('tracks'), bgNotes: document.querySelector('.bg-notes'),
 };
 
@@ -22,6 +21,7 @@ const state = {
   repo: null,
   commits: [],
   motifs: [],
+  style: songStyle(''),
   current: -1,
   playing: false,
   nextIndex: 0,
@@ -57,7 +57,7 @@ function synth() {
 }
 
 function stepDur() {
-  return 60 / BPM / 4 / Number(ui.speed.value);
+  return 60 / state.style.bpm / 4 / Number(ui.speed.value);
 }
 
 function fmtDate(iso) {
@@ -89,7 +89,9 @@ function floatNote(hue) {
 function showRepo(repo, commits, { canLoadMore = false } = {}) {
   state.repo = repo;
   state.commits = commits;
-  state.motifs = commits.map(commitToMotif);
+  state.style = songStyle(repo.full);
+  state.motifs = commits.map((c, i) => commitToMotif(c, state.style, i));
+  ui.songId.textContent = `🎼 song ${state.style.id} · ${state.style.label}`;
   state.current = -1;
   renderTracks();
   ui.player.hidden = false;

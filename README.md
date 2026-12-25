@@ -13,21 +13,25 @@ No backend, no sign-up, no build step. It's just a static page that talks to Git
 
 ## 🎵 How a commit becomes music
 
-Each commit plays a short tune (half a bar). The notes come from the commit's SHA, so **the same commit always plays the same tune**, on every machine.
+The sound is soft and cozy on purpose: electric piano, music box, warm pads and nylon plucks, a quiet chord underneath, a little reverb, a gentle heartbeat instead of drums, and an unhurried 68 to 87 bpm.
+
+**Every repo gets its own song.** A hash of `owner/name` picks the song's key, mood (cozy, dreamy, romantic, mellow or sunny), chord progression, tempo and instrument mix, and the page shows it as a song ID like `🎼 song RXPS · D♭ major · cozy · 68 bpm`. Two repos with the same number of commits never sound alike, and the same repo always plays the same song.
+
+Inside that song, **each commit plays its own little tune** from its SHA:
 
 | What | What you hear |
 | --- | --- |
-| The commit's hash | the root note, the melody and the rhythm |
-| `feat` / `add` ✨ | a happy major scale |
-| `fix` / `bug` 🐛 | a minor scale and a snare hit |
-| `docs` 📚 | a dreamy lydian scale |
+| The commit's hash | the melody and the rhythm |
+| `feat` / `add` ✨ | a happy major pentatonic |
+| `fix` / `bug` 🐛 | a minor colour and a soft brush |
+| `docs` 📚 | a dreamy lydian line |
 | `chore` / `refactor` / `bump` 🧹 | a dorian groove |
-| merge commits 🔀 | a big chord stab and a rising arpeggio |
+| merge commits 🔀 | a warm major 7th chord and a rising arpeggio |
 | `revert` ⏪ | the melody played backwards |
 | the author 🎹 | their own instrument and colour |
 | a longer message | a little louder |
 
-Play the latest commits as a song (tap 📼 for up to 300), try the 🎧 demo, skip around, play a single commit with ♪, change the speed, and share a link like `?repo=owner/name`.
+Play the latest 100 commits (one GitHub request; tap 📼 for up to 300), try the 🎧 demo, skip around, play a single commit with ♪, change the speed and volume, and share a link like `?repo=owner/name`.
 
 **Keys:** `Space` play or pause, `←` `→` previous or next commit.
 

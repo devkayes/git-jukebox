@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseRepo, fetchCommits, slimCommit, readCache, MAX_COMMITS, QUICK_COMMITS } from '../js/github.js';
-import { commitKind, commitToMotif, STEPS_PER_COMMIT } from '../js/music.js';
+import { commitKind, commitToMotif, songStyle, STEPS_PER_COMMIT } from '../js/music.js';
 
 test('parseRepo understands the usual ways people paste a repo', () => {
   for (const input of [
@@ -44,6 +44,44 @@ test('the same commit always plays the same tune', () => {
 test('different commits sound different', () => {
   const other = commitToMotif({ ...sample, sha: '0b9e5f2c1d3a4b5c6d7e8f90a1b2c3d4e5f60718' });
   assert.notDeepEqual(commitToMotif(sample).notes, other.notes);
+});
+
+function tenCommits(seed) {
+  return Array.from({ length: 10 }, (_, i) => ({
+    sha: ((i + 1) * 2654435761 >>> 0).toString(16).padStart(8, '0').repeat(5),
+    message: i % 3 ? 'fix: thing' : 'feat: thing',
+    author: 'dev',
+    parents: 1,
+  }));
+}
+
+const song = (repo, commits) => {
+  const style = songStyle(repo);
+  return { style, motifs: commits.map((c, i) => commitToMotif(c, style, i)) };
+};
+
+test('two repos with the same 10 commits get different songs', () => {
+  const commits = tenCommits();
+  const a = song('alice/app', commits);
+  const b = song('bob/app', commits);
+  assert.notEqual(a.style.id, b.style.id);
+  assert.notDeepEqual(a.motifs.map((m) => m.notes), b.motifs.map((m) => m.notes));
+});
+
+test('the same repo always gets the same song, whatever the casing', () => {
+  const commits = tenCommits();
+  assert.deepEqual(song('devkayes/git-jukebox', commits), song('DevKayes/Git-Jukebox', commits));
+});
+
+test('song styles stay soft and unhurried', () => {
+  for (let i = 0; i < 300; i++) {
+    const s = songStyle(`owner${i}/repo${i * 7}`);
+    assert.ok(s.bpm >= 68 && s.bpm <= 87);
+    assert.match(s.id, /^[0-9A-Z]{4}$/);
+    const m = commitToMotif({ sha: 'ab'.repeat(20), message: 'x', author: `a${i}`, parents: 1 }, s, i);
+    assert.ok(['epiano', 'bell', 'pad', 'pluck'].includes(m.wave));
+    assert.ok(m.drums.every((d) => d.type === 'heart' || d.type === 'brush'));
+  }
 });
 
 test('every motif fits inside its half bar', () => {

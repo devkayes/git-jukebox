@@ -8,12 +8,13 @@ export const KINDS = {
   fix:    { label: 'bug fix',  emoji: '🐛', scale: [0, 3, 5, 7, 10] },       // minor pentatonic
   docs:   { label: 'docs',     emoji: '📚', scale: [0, 2, 4, 6, 7, 9, 11] }, // lydian, dreamy
   chore:  { label: 'chore',    emoji: '🧹', scale: [0, 2, 3, 5, 7, 9, 10] }, // dorian
-  merge:  { label: 'merge',    emoji: '🔀', scale: [0, 4, 7] },              // big major chord
-  revert: { label: 'revert',   emoji: '⏪', scale: [0, 3, 5, 6, 7, 10] },    // blues
-  other:  { label: 'commit',   emoji: '🎲', scale: [0, 2, 4, 5, 7, 9, 10] }, // mixolydian
+  merge:  { label: 'merge',    emoji: '🔀', scale: [0, 4, 7, 11] },          // warm major 7th chord
+  revert: { label: 'revert',   emoji: '⏪', scale: [0, 2, 3, 7, 10] },       // wistful minor
+  other:  { label: 'commit',   emoji: '🎲', scale: [0, 2, 4, 7, 9, 11] },    // major with a soft 7th
 };
 
-const WAVES = ['triangle', 'square', 'sawtooth', 'sine'];
+// Soft voices only (see audio.js): no buzzy square or sawtooth waves.
+const VOICES = ['epiano', 'bell', 'pad', 'pluck'];
 
 const WORDS = {
   feat: ['feat', 'feature', 'add', 'adds', 'added', 'new', 'init', 'initial', 'create', 'implement', 'introduce'],
@@ -50,28 +51,69 @@ export function shaBytes(sha = '') {
   return bytes;
 }
 
-export function authorStyle(author = 'someone') {
-  const h = hashString(author);
-  return { wave: WAVES[h % WAVES.length], hue: h % 360 };
+// ---------- song identity ----------
+// Every repo gets its own song settings from a hash of its name: key, mood, tempo,
+// chord progression and a shift in instruments and colours. Two repos with the same
+// number of commits still sound different, and the same repo always sounds the same.
+
+const NOTE_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+const MOODS = [
+  { name: 'cozy', progression: [0, 5, 9, 7] },     // I  IV vi V
+  { name: 'dreamy', progression: [0, 9, 5, 7] },   // I  vi IV V
+  { name: 'romantic', progression: [0, 7, 9, 5] }, // I  V  vi IV
+  { name: 'mellow', progression: [0, 4, 9, 5] },   // I  iii vi IV
+  { name: 'sunny', progression: [0, 2, 5, 7] },    // I  ii IV V
+];
+
+export function songStyle(repoFull = '') {
+  const id = String(repoFull).toLowerCase();
+  const h = hashString(id);
+  const h2 = hashString(`${id}#jukebox`);
+  const key = h % 12;
+  const mood = MOODS[(h >>> 4) % MOODS.length];
+  const bpm = 68 + ((h >>> 8) % 20); // 68 to 87, unhurried
+  return {
+    key,
+    mood: mood.name,
+    progression: mood.progression,
+    bpm,
+    voiceShift: (h2 >>> 3) % VOICES.length,
+    hueShift: (h2 >>> 7) % 360,
+    id: (h2 % 1679616).toString(36).toUpperCase().padStart(4, '0'), // 4 characters, 0-9 A-Z
+    label: `${NOTE_NAMES[key]} major · ${mood.name} · ${bpm} bpm`,
+  };
 }
 
-// commit: { sha, message, author, parents }
-// returns { kind, wave, hue, steps, notes: [{ step, midi, len, vel }], drums: [{ step, type }] }
-export function commitToMotif(commit) {
+const DEFAULT_STYLE = songStyle('');
+
+export function authorStyle(author = 'someone', style = DEFAULT_STYLE) {
+  const h = hashString(author);
+  return { wave: VOICES[(h + style.voiceShift) % VOICES.length], hue: (h + style.hueShift) % 360 };
+}
+
+// commit: { sha, message, author, parents }; style: songStyle(repo); index: position in the song
+// returns { kind, wave, hue, steps, notes: [{ step, midi, len, vel }], pad: [midi], drums: [{ step, type }] }
+// `wave` names a soft voice in audio.js; `pad` is a quiet chord held under the commit.
+// The song's key and progression pick the chord; the commit's own SHA picks the melody and rhythm.
+export function commitToMotif(commit, style = DEFAULT_STYLE, index = 0) {
   const kind = commitKind(commit.message, commit.parents);
-  const { wave, hue } = authorStyle(commit.author);
+  const { wave, hue } = authorStyle(commit.author, style);
   const b = shaBytes(commit.sha);
   const scale = KINDS[kind].scale;
-  const root = 48 + (b[0] % 12); // C3..B3
+  const chord = style.progression[((index % style.progression.length) + style.progression.length) % style.progression.length];
+  const root = 48 + ((style.key + chord) % 12); // C3..B3
   const vel = 0.55 + Math.min(0.35, (commit.message || '').length / 220);
   const notes = [];
-  const drums = [{ step: 0, type: 'kick' }];
+  const drums = [{ step: 0, type: 'heart' }];
+  const minorish = kind === 'fix' || kind === 'revert';
+  const pad = [0, minorish ? 3 : 4, 7].map((iv) => root + iv);
 
   if (kind === 'merge') {
     // A chord stab, then a little rising arpeggio.
     for (const iv of scale) notes.push({ step: 0, midi: root + 12 + iv, len: 4, vel: vel * 0.6 });
     [5, 6, 7].forEach((step, k) => notes.push({ step, midi: root + 24 + scale[k], len: 1, vel }));
-    drums.push({ step: 4, type: 'snare' }, { step: 6, type: 'kick' });
+    drums.push({ step: 4, type: 'brush' });
   } else {
     let step = 0;
     let i = 1;
@@ -93,11 +135,10 @@ export function commitToMotif(commit) {
       const pitches = notes.map((n) => n.midi).reverse();
       notes.forEach((n, k) => { n.midi = pitches[k]; });
     }
-    for (let s = 2; s < STEPS_PER_COMMIT; s += 2) drums.push({ step: s, type: 'hat' });
-    if (kind === 'fix' || kind === 'revert') drums.push({ step: 4, type: 'snare' });
+    if (minorish) drums.push({ step: 4, type: 'brush' });
   }
 
-  return { kind, wave, hue, steps: STEPS_PER_COMMIT, notes: notes.filter((n) => n.step < STEPS_PER_COMMIT), drums };
+  return { kind, wave, hue, steps: STEPS_PER_COMMIT, notes: notes.filter((n) => n.step < STEPS_PER_COMMIT), pad, drums };
 }
 
 export function midiToFreq(midi) {
