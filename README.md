@@ -46,7 +46,15 @@ Import the repo in [Vercel](https://vercel.com/new), keep the defaults (framewor
 
 ## 🔑 Rate limits
 
-Without a token, GitHub allows about 60 API requests an hour per IP address. A repo costs one request per 100 commits, and the jukebox loads at most the latest 300 commits. If you hit the limit, open **GitHub token** on the page and paste a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with no extra permissions. It's kept in your browser's localStorage and only ever sent to `api.github.com`.
+Without a token, GitHub allows 60 API requests an hour **per IP address**. Everyone on the same connection shares that, and on mobile data one IP can serve a lot of people, so the limit can be used up before you've loaded anything.
+
+The jukebox goes easy on it:
+
+- it asks `/rate_limit` first (free) and tells you plainly when the budget is empty and when it resets,
+- a repo costs one request per 100 commits, at most 3, and fewer when the budget is low,
+- each repo is kept in localStorage for 30 minutes, so reloads and shared links cost nothing.
+
+To skip the shared limit, open **GitHub token** on the page and paste a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with no extra permissions (5,000 requests an hour). It's kept in your browser's localStorage and only ever sent to `api.github.com`.
 
 ## 🧩 Files
 

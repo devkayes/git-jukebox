@@ -1,7 +1,18 @@
 // Reads commits from GitHub's public REST API, right in the browser.
+//
+// Without a token GitHub allows 60 requests an hour per IP address. On a
+// mobile network many people share one IP, so the budget can be gone before
+// you've made a single request. To be kind to it we:
+//   - ask /rate_limit first (that call is free) and say plainly if it's empty,
+//   - fetch only the commit list, 100 per request, at most 3 requests,
+//   - fetch fewer pages when only a few requests are left,
+//   - cache each repo in localStorage for 30 minutes.
 
 export const MAX_COMMITS = 300;
 const PER_PAGE = 100;
+const MAX_PAGES = MAX_COMMITS / PER_PAGE;
+const CACHE_PREFIX = 'git-jukebox:cache:';
+const CACHE_TTL_MS = 30 * 60 * 1000;
 const NAME = /^[A-Za-z0-9_.-]{1,100}$/;
 
 // Accepts "owner/name", "github.com/owner/name", full URLs, ".git", "/tree/main" ...
@@ -32,14 +43,39 @@ function headersFor(token) {
   return h;
 }
 
-function explain(res, repo) {
+function header(res, name) {
+  return res.headers && typeof res.headers.get === 'function' ? res.headers.get(name) : null;
+}
+
+function clock(resetSeconds) {
+  if (!resetSeconds) return 'within the hour';
+  return `at ${new Date(resetSeconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+export function rateLimitMessage(resetSeconds, hasToken) {
+  if (hasToken) return `Your token's GitHub limit is used up. It resets ${clock(resetSeconds)}.`;
+  return 'GitHub allows 60 requests an hour without a token, and everyone on your internet connection shares them ' +
+    `(on mobile data that can be lots of people). They're used up for now and reset ${clock(resetSeconds)}. ` +
+    'Add a free token in ⚙️ settings to skip the wait.';
+}
+
+async function explain(res, repo, hasToken) {
   if (res.status === 404) return new GitHubError(`Can't find ${repo}. Is it a public repo?`, 'notfound');
   if (res.status === 409) return new GitHubError(`${repo} has no commits yet. Nothing to play!`, 'empty');
   if (res.status === 401) return new GitHubError('That token was turned down by GitHub. Check it or remove it.', 'auth');
-  if (res.status === 403 || res.status === 429) {
-    const reset = Number(res.headers.get('x-ratelimit-reset'));
-    const when = reset ? new Date(reset * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'a bit';
-    return new GitHubError(`GitHub's free limit is used up. Try again at ${when}, or add a token in settings.`, 'ratelimit');
+  const remaining = header(res, 'x-ratelimit-remaining');
+  if (res.status === 429 || (res.status === 403 && remaining === '0')) {
+    return new GitHubError(rateLimitMessage(Number(header(res, 'x-ratelimit-reset')), hasToken), 'ratelimit');
+  }
+  if (res.status === 403) {
+    // Not the hourly limit: a short burst limit or a blocked repo. Show GitHub's own words.
+    let why = '';
+    try {
+      const body = await res.json();
+      why = body && typeof body.message === 'string' ? body.message.slice(0, 160) : '';
+    } catch { /* no body */ }
+    const retry = header(res, 'retry-after');
+    return new GitHubError(`GitHub turned this down${why ? `: "${why}"` : ''}. ${retry ? `Try again in ${retry} seconds.` : 'Try again in a minute.'}`, 'forbidden');
   }
   return new GitHubError(`GitHub said ${res.status}. Try again in a moment.`, 'http');
 }
@@ -60,25 +96,106 @@ export function slimCommit(c) {
   };
 }
 
-// Returns the latest commits (up to MAX_COMMITS), oldest first.
-export async function fetchCommits(repo, { token, fetchImpl = globalThis.fetch, onProgress } = {}) {
+// Asks GitHub how many requests are left. This call doesn't count against the limit.
+// Returns { remaining, limit, reset } or null if GitHub couldn't be asked.
+export async function checkRateLimit({ token, fetchImpl = globalThis.fetch } = {}) {
+  try {
+    const res = await fetchImpl('https://api.github.com/rate_limit', { headers: headersFor(token) });
+    if (!res.ok) return null;
+    const body = await res.json();
+    const core = body && body.resources && body.resources.core;
+    if (!core || typeof core.remaining !== 'number') return null;
+    return { remaining: core.remaining, limit: core.limit, reset: core.reset };
+  } catch {
+    return null;
+  }
+}
+
+// ---------- cache ----------
+
+function store() {
+  try {
+    return globalThis.localStorage || null;
+  } catch {
+    return null;
+  }
+}
+
+export function readCache(repo, now = Date.now()) {
+  const s = store();
+  if (!s) return null;
+  try {
+    const hit = JSON.parse(s.getItem(CACHE_PREFIX + repo.full.toLowerCase()) || 'null');
+    if (hit && Array.isArray(hit.commits) && now - hit.at < CACHE_TTL_MS) return hit;
+  } catch { /* broken entry */ }
+  return null;
+}
+
+export function writeCache(repo, data, now = Date.now()) {
+  const s = store();
+  if (!s) return;
+  const key = CACHE_PREFIX + repo.full.toLowerCase();
+  const value = JSON.stringify({ at: now, ...data });
+  try {
+    s.setItem(key, value);
+  } catch {
+    // Storage is full: drop the other cached repos and try once more.
+    try {
+      for (let i = s.length - 1; i >= 0; i--) {
+        const k = s.key(i);
+        if (k && k.startsWith(CACHE_PREFIX) && k !== key) s.removeItem(k);
+      }
+      s.setItem(key, value);
+    } catch { /* give up quietly, the cache is only a nicety */ }
+  }
+}
+
+// ---------- fetching ----------
+
+// Returns { commits (oldest first), remaining, partial, cached }.
+export async function fetchCommits(repo, { token, fetchImpl = globalThis.fetch, onProgress, useCache = true } = {}) {
+  if (useCache) {
+    const hit = readCache(repo);
+    if (hit) return { commits: hit.commits, remaining: null, partial: !!hit.partial, cached: true };
+  }
+
+  let maxPages = MAX_PAGES;
+  const limit = await checkRateLimit({ token, fetchImpl });
+  if (limit) {
+    if (limit.remaining < 1) throw new GitHubError(rateLimitMessage(limit.reset, !!token), 'ratelimit');
+    // Leave one request spare when we can, so loading one more repo still works.
+    maxPages = Math.max(1, Math.min(MAX_PAGES, limit.remaining - 1));
+  }
+
   const all = [];
-  let page = 1;
-  while (all.length < MAX_COMMITS) {
+  let remaining = limit ? limit.remaining : null;
+  let partial = false;
+  for (let page = 1; page <= maxPages; page++) {
     const url = `https://api.github.com/repos/${repo.owner}/${repo.name}/commits?per_page=${PER_PAGE}&page=${page}`;
     let res;
     try {
       res = await fetchImpl(url, { headers: headersFor(token) });
     } catch {
+      if (all.length) { partial = true; break; }
       throw new GitHubError("Couldn't reach GitHub. Are you online?", 'network');
     }
-    if (!res.ok) throw explain(res, repo.full);
+    const left = Number(header(res, 'x-ratelimit-remaining'));
+    if (Number.isFinite(left) && header(res, 'x-ratelimit-remaining') !== null) remaining = left;
+    if (!res.ok) {
+      const err = await explain(res, repo.full, !!token);
+      // Keep what we already have rather than throwing it away.
+      if (all.length && err.kind === 'ratelimit') { partial = true; break; }
+      throw err;
+    }
     const batch = await res.json();
     if (!Array.isArray(batch)) throw new GitHubError('GitHub sent something odd. Try again.', 'http');
     all.push(...batch.map(slimCommit));
     if (onProgress) onProgress(all.length);
     if (batch.length < PER_PAGE) break;
-    page++;
+    if (page === maxPages && maxPages < MAX_PAGES) partial = true;
   }
-  return all.slice(0, MAX_COMMITS).reverse();
+
+  const commits = all.slice(0, MAX_COMMITS).reverse();
+  writeCache(repo, { commits, partial });
+  return { commits, remaining, partial, cached: false };
 }

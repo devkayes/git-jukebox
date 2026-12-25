@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRepo, fetchCommits, slimCommit, MAX_COMMITS } from '../js/github.js';
+import { parseRepo, fetchCommits, slimCommit, readCache, MAX_COMMITS } from '../js/github.js';
 import { commitKind, commitToMotif, STEPS_PER_COMMIT } from '../js/music.js';
 
 test('parseRepo understands the usual ways people paste a repo', () => {
@@ -62,7 +62,7 @@ test('every motif fits inside its half bar', () => {
   }
 });
 
-function fakeApi(total) {
+function fakeApi(total, { remaining = 60, failPage = 0, failWith } = {}) {
   const commits = Array.from({ length: total }, (_, i) => ({
     sha: i.toString(16).padStart(40, '0'),
     html_url: `https://github.com/o/r/commit/${i}`,
@@ -71,39 +71,103 @@ function fakeApi(total) {
     parents: [{}],
   }));
   const calls = [];
+  let left = remaining;
   const fetchImpl = async (url) => {
     calls.push(url);
+    if (url.endsWith('/rate_limit')) {
+      return { ok: true, status: 200, headers: new Map(), json: async () => ({ resources: { core: { limit: 60, remaining: left, reset: 1700000000 } } }) };
+    }
     const page = Number(new URL(url).searchParams.get('page'));
+    if (page === failPage) return failWith;
+    left--;
     const body = commits.slice((page - 1) * 100, page * 100);
-    return { ok: true, status: 200, headers: new Map(), json: async () => body };
+    return { ok: true, status: 200, headers: new Map([['x-ratelimit-remaining', String(left)]]), json: async () => body };
   };
-  return { fetchImpl, calls };
+  const apiCalls = () => calls.filter((u) => !u.endsWith('/rate_limit')).length;
+  return { fetchImpl, calls, apiCalls };
 }
 
-test('fetchCommits pages, caps and returns oldest first', async () => {
-  const { fetchImpl, calls } = fakeApi(450);
-  const list = await fetchCommits({ owner: 'o', name: 'r', full: 'o/r' }, { fetchImpl });
-  assert.equal(list.length, MAX_COMMITS);
-  assert.equal(calls.length, 3);
-  assert.equal(list.at(-1).message, 'commit 450');
-  assert.equal(list[0].message, 'commit 151');
+const R = { owner: 'o', name: 'r', full: 'o/r' };
+const opts = (fetchImpl) => ({ fetchImpl, useCache: false });
+
+test('fetchCommits checks the free rate limit first, then pages, caps and returns oldest first', async () => {
+  const { fetchImpl, calls, apiCalls } = fakeApi(450);
+  const out = await fetchCommits(R, opts(fetchImpl));
+  assert.ok(calls[0].endsWith('/rate_limit'));
+  assert.equal(out.commits.length, MAX_COMMITS);
+  assert.equal(apiCalls(), 3);
+  assert.equal(out.commits.at(-1).message, 'commit 450');
+  assert.equal(out.commits[0].message, 'commit 151');
+  assert.equal(out.remaining, 57);
+  assert.equal(out.partial, false);
 });
 
 test('fetchCommits stops on a short page', async () => {
-  const { fetchImpl, calls } = fakeApi(42);
-  const list = await fetchCommits({ owner: 'o', name: 'r', full: 'o/r' }, { fetchImpl });
-  assert.equal(list.length, 42);
-  assert.equal(calls.length, 1);
+  const { fetchImpl, apiCalls } = fakeApi(42);
+  const out = await fetchCommits(R, opts(fetchImpl));
+  assert.equal(out.commits.length, 42);
+  assert.equal(apiCalls(), 1);
 });
 
-test('fetchCommits explains a rate limit in plain words', async () => {
-  const fetchImpl = async () => ({ ok: false, status: 403, headers: new Map([['x-ratelimit-reset', '1700000000']]) });
-  await assert.rejects(fetchCommits({ owner: 'o', name: 'r', full: 'o/r' }, { fetchImpl }), /free limit/);
+test('an empty budget makes no commit requests and says so plainly', async () => {
+  const { fetchImpl, apiCalls } = fakeApi(42, { remaining: 0 });
+  await assert.rejects(fetchCommits(R, opts(fetchImpl)), /shares them/);
+  assert.equal(apiCalls(), 0);
+});
+
+test('a low budget fetches fewer pages and keeps one spare', async () => {
+  const { fetchImpl, apiCalls } = fakeApi(450, { remaining: 2 });
+  const out = await fetchCommits(R, opts(fetchImpl));
+  assert.equal(apiCalls(), 1);
+  assert.equal(out.commits.length, 100);
+  assert.equal(out.partial, true);
+});
+
+test('hitting the limit halfway keeps the commits already loaded', async () => {
+  const failWith = { ok: false, status: 403, headers: new Map([['x-ratelimit-remaining', '0'], ['x-ratelimit-reset', '1700000000']]) };
+  const { fetchImpl } = fakeApi(450, { failPage: 2, failWith });
+  const out = await fetchCommits(R, opts(fetchImpl));
+  assert.equal(out.commits.length, 100);
+  assert.equal(out.partial, true);
+});
+
+test('a 403 that is not the hourly limit is not called a rate limit', async () => {
+  const failWith = { ok: false, status: 403, headers: new Map([['x-ratelimit-remaining', '41']]), json: async () => ({ message: 'Repository access blocked' }) };
+  const { fetchImpl } = fakeApi(42, { failPage: 1, failWith });
+  await assert.rejects(fetchCommits(R, opts(fetchImpl)), (err) => err.kind === 'forbidden' && /Repository access blocked/.test(err.message));
 });
 
 test('fetchCommits explains a missing repo', async () => {
-  const fetchImpl = async () => ({ ok: false, status: 404, headers: new Map() });
-  await assert.rejects(fetchCommits({ owner: 'o', name: 'r', full: 'o/r' }, { fetchImpl }), /Can't find o\/r/);
+  const failWith = { ok: false, status: 404, headers: new Map() };
+  const { fetchImpl } = fakeApi(42, { failPage: 1, failWith });
+  await assert.rejects(fetchCommits(R, opts(fetchImpl)), /Can't find o\/r/);
+});
+
+test('if /rate_limit cannot be reached, loading still works', async () => {
+  const { fetchImpl: inner } = fakeApi(42);
+  const fetchImpl = async (url, o) => (url.endsWith('/rate_limit') ? Promise.reject(new Error('offline')) : inner(url, o));
+  const out = await fetchCommits(R, opts(fetchImpl));
+  assert.equal(out.commits.length, 42);
+});
+
+test('a second load of the same repo comes from the cache with no requests', async () => {
+  const mem = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k), key: (i) => [...mem.keys()][i] ?? null, get length() { return mem.size; },
+  };
+  try {
+    const { fetchImpl, calls } = fakeApi(42);
+    await fetchCommits(R, { fetchImpl });
+    const before = calls.length;
+    const again = await fetchCommits({ owner: 'O', name: 'R', full: 'O/R' }, { fetchImpl });
+    assert.equal(calls.length, before);
+    assert.equal(again.cached, true);
+    assert.equal(again.commits.length, 42);
+    assert.equal(readCache(R, Date.now() + 31 * 60 * 1000), null, 'expires after 30 minutes');
+  } finally {
+    delete globalThis.localStorage;
+  }
 });
 
 test('slimCommit copes with commits that have no GitHub user', () => {

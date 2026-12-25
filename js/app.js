@@ -98,7 +98,7 @@ async function loadRepo(raw, { quiet = false } = {}) {
   ui.input.value = repo.full;
   say(`Digging through ${repo.full}… 🔍`);
   try {
-    const commits = await fetchCommits(repo, {
+    const { commits, remaining, partial, cached } = await fetchCommits(repo, {
       token: localStorage.getItem(TOKEN_KEY) || '',
       onProgress: (n) => say(`Digging through ${repo.full}… ${n} commits so far 🔍`),
     });
@@ -113,8 +113,11 @@ async function loadRepo(raw, { quiet = false } = {}) {
     updateCounter();
     showCommit(0, { soft: true });
     history.replaceState(null, '', shareUrl(repo));
-    const capped = commits.length >= 300 ? ' (the latest 300)' : '';
-    say(quiet ? `${commits.length} commits loaded${capped}. Press ▶ to play.` : `${commits.length} commits loaded${capped}. Press ▶!`, 'ok');
+    const n = commits.length;
+    const scope = partial ? ` (the latest ${n}, GitHub's free limit is running low)` : n >= 300 ? ' (the latest 300)' : '';
+    const budget = cached ? ' From this browser\'s memory, no GitHub requests used.'
+      : remaining !== null && !localStorage.getItem(TOKEN_KEY) && remaining < 20 ? ` ${remaining} free GitHub requests left this hour.` : '';
+    say(`${n} commits loaded${scope}. Press ▶${quiet ? ' to play.' : '!'}${budget}`, 'ok');
   } catch (err) {
     say(err.message || 'Something went wrong. Try again.', 'error');
   } finally {
