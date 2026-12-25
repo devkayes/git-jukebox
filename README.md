@@ -6,8 +6,8 @@ No backend, no sign-up, no build step. It's just a static page that talks to Git
 
 ## 🕹️ Demo
 
-- **Live:** _add your Vercel link here_
-- **Try it:** `https://<your-site>/?repo=vercel/ms`
+- **Live:** https://git-jukebox.vercel.app
+- **Try it:** https://git-jukebox.vercel.app/?repo=vercel/ms
 
 <!-- Drop a screenshot or GIF here: ![git-jukebox in action](docs/demo.gif) -->
 
