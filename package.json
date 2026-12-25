@@ -1,0 +1,12 @@
+{
+  "name": "git-jukebox",
+  "version": "1.0.0",
+  "description": "Every commit has a song. Paste a GitHub repo and hear its history.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes http-server . -p 5173 -c-1",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,114 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseRepo, fetchCommits, slimCommit, MAX_COMMITS } from '../js/github.js';
+import { commitKind, commitToMotif, STEPS_PER_COMMIT } from '../js/music.js';
+
+test('parseRepo understands the usual ways people paste a repo', () => {
+  for (const input of [
+    'vercel/ms',
+    ' vercel/ms ',
+    'github.com/vercel/ms',
+    'https://github.com/vercel/ms',
+    'https://www.github.com/vercel/ms.git',
+    'https://github.com/vercel/ms/tree/main/src',
+    'https://github.com/vercel/ms?tab=readme',
+    'git@github.com:vercel/ms.git',
+  ]) {
+    assert.deepEqual(parseRepo(input), { owner: 'vercel', name: 'ms', full: 'vercel/ms' }, input);
+  }
+});
+
+test('parseRepo turns away junk', () => {
+  for (const input of ['', 'vercel', 'a b/c', '../etc/passwd', 'owner/<script>', 'https://gitlab.com']) {
+    assert.equal(parseRepo(input), null, input);
+  }
+});
+
+test('commitKind reads the vibe of a message', () => {
+  assert.equal(commitKind('feat: add dark mode'), 'feat');
+  assert.equal(commitKind('Fix crash on start'), 'fix');
+  assert.equal(commitKind('docs(readme): typo'), 'docs');
+  assert.equal(commitKind('chore(deps): bump x'), 'chore');
+  assert.equal(commitKind('Revert "oops"'), 'revert');
+  assert.equal(commitKind('Merge pull request #1 from a/b'), 'merge');
+  assert.equal(commitKind('anything', 2), 'merge');
+  assert.equal(commitKind('wip'), 'other');
+});
+
+const sample = { sha: 'a3f1c9e07b2d4458e6f0a1b2c3d4e5f60718293a', message: 'feat: add jukebox', author: 'devkayes', parents: 1 };
+
+test('the same commit always plays the same tune', () => {
+  assert.deepEqual(commitToMotif(sample), commitToMotif({ ...sample }));
+});
+
+test('different commits sound different', () => {
+  const other = commitToMotif({ ...sample, sha: '0b9e5f2c1d3a4b5c6d7e8f90a1b2c3d4e5f60718' });
+  assert.notDeepEqual(commitToMotif(sample).notes, other.notes);
+});
+
+test('every motif fits inside its half bar', () => {
+  for (let i = 0; i < 500; i++) {
+    const sha = (i * 2654435761 >>> 0).toString(16).padStart(8, '0').repeat(5);
+    for (const message of ['feat: x', 'fix: y', 'Merge branch', 'Revert z', 'docs', 'misc']) {
+      const m = commitToMotif({ sha, message, author: `a${i % 7}`, parents: message.startsWith('Merge') ? 2 : 1 });
+      assert.equal(m.steps, STEPS_PER_COMMIT);
+      assert.ok(m.notes.length > 0);
+      for (const n of m.notes) {
+        assert.ok(n.step >= 0 && n.step < STEPS_PER_COMMIT);
+        assert.ok(n.midi >= 48 && n.midi <= 96, `midi ${n.midi}`);
+        assert.ok(n.vel > 0 && n.vel <= 1);
+      }
+    }
+  }
+});
+
+function fakeApi(total) {
+  const commits = Array.from({ length: total }, (_, i) => ({
+    sha: i.toString(16).padStart(40, '0'),
+    html_url: `https://github.com/o/r/commit/${i}`,
+    commit: { message: `commit ${total - i}\n\nbody`, author: { name: 'Ana', date: '2024-01-01T00:00:00Z' } },
+    author: { login: 'ana', avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' },
+    parents: [{}],
+  }));
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(url);
+    const page = Number(new URL(url).searchParams.get('page'));
+    const body = commits.slice((page - 1) * 100, page * 100);
+    return { ok: true, status: 200, headers: new Map(), json: async () => body };
+  };
+  return { fetchImpl, calls };
+}
+
+test('fetchCommits pages, caps and returns oldest first', async () => {
+  const { fetchImpl, calls } = fakeApi(450);
+  const list = await fetchCommits({ owner: 'o', name: 'r', full: 'o/r' }, { fetchImpl });
+  assert.equal(list.length, MAX_COMMITS);
+  assert.equal(calls.length, 3);
+  assert.equal(list.at(-1).message, 'commit 450');
+  assert.equal(list[0].message, 'commit 151');
+});
+
+test('fetchCommits stops on a short page', async () => {
+  const { fetchImpl, calls } = fakeApi(42);
+  const list = await fetchCommits({ owner: 'o', name: 'r', full: 'o/r' }, { fetchImpl });
+  assert.equal(list.length, 42);
+  assert.equal(calls.length, 1);
+});
+
+test('fetchCommits explains a rate limit in plain words', async () => {
+  const fetchImpl = async () => ({ ok: false, status: 403, headers: new Map([['x-ratelimit-reset', '1700000000']]) });
+  await assert.rejects(fetchCommits({ owner: 'o', name: 'r', full: 'o/r' }, { fetchImpl }), /free limit/);
+});
+
+test('fetchCommits explains a missing repo', async () => {
+  const fetchImpl = async () => ({ ok: false, status: 404, headers: new Map() });
+  await assert.rejects(fetchCommits({ owner: 'o', name: 'r', full: 'o/r' }, { fetchImpl }), /Can't find o\/r/);
+});
+
+test('slimCommit copes with commits that have no GitHub user', () => {
+  const c = slimCommit({ sha: 'abc1234def', commit: { message: 'hi', author: { name: 'Ghost', date: '' } }, author: null, parents: [{}, {}] });
+  assert.equal(c.author, 'Ghost');
+  assert.equal(c.parents, 2);
+  assert.equal(c.short, 'abc1234');
+});

@@ -1,0 +1,65 @@
+# 🎶 git-jukebox
+
+**Every commit has a song.** Paste a GitHub repo, press play, and listen to its history one commit at a time.
+
+No backend, no sign-up, no build step. It's just a static page that talks to GitHub's public API from your browser and makes noise with the Web Audio API.
+
+## 🕹️ Demo
+
+- **Live:** _add your Vercel link here_
+- **Try it:** `https://<your-site>/?repo=vercel/ms`
+
+<!-- Drop a screenshot or GIF here: ![git-jukebox in action](docs/demo.gif) -->
+
+## 🎵 How a commit becomes music
+
+Each commit plays a short tune (half a bar). The notes come from the commit's SHA, so **the same commit always plays the same tune**, on every machine.
+
+| What | What you hear |
+| --- | --- |
+| The commit's hash | the root note, the melody and the rhythm |
+| `feat` / `add` ✨ | a happy major scale |
+| `fix` / `bug` 🐛 | a minor scale and a snare hit |
+| `docs` 📚 | a dreamy lydian scale |
+| `chore` / `refactor` / `bump` 🧹 | a dorian groove |
+| merge commits 🔀 | a big chord stab and a rising arpeggio |
+| `revert` ⏪ | the melody played backwards |
+| the author 🎹 | their own instrument and colour |
+| a longer message | a little louder |
+
+Play the whole history as a song, skip around, play a single commit with ♪, change the speed, and share a link like `?repo=owner/name`.
+
+**Keys:** `Space` play or pause, `←` `→` previous or next commit.
+
+## 🚀 Run it locally
+
+```bash
+npm run dev     # serves the folder on http://localhost:5173
+npm test        # unit tests, plain node:test, no dependencies
+```
+
+Any static server works, because the page uses ES modules (opening `index.html` straight from disk won't).
+
+## ☁️ Deploy
+
+Import the repo in [Vercel](https://vercel.com/new), keep the defaults (framework: **Other**, no build command) and press Deploy. Netlify, GitHub Pages and Cloudflare Pages work the same way.
+
+## 🔑 Rate limits
+
+Without a token, GitHub allows about 60 API requests an hour per IP address. A repo costs one request per 100 commits, and the jukebox loads at most the latest 300 commits. If you hit the limit, open **GitHub token** on the page and paste a [fine-grained token](https://github.com/settings/personal-access-tokens/new) with no extra permissions. It's kept in your browser's localStorage and only ever sent to `api.github.com`.
+
+## 🧩 Files
+
+```
+index.html       the jukebox
+style.css        the neon
+js/github.js     reads commits from the GitHub API
+js/music.js      turns a commit into notes (pure functions)
+js/audio.js      a tiny Web Audio synth and drum kit
+js/app.js        player, visualizer and UI
+test/            node:test unit tests
+```
+
+## License
+
+MIT, made for fun by [Kayes](https://kayes.dev).
