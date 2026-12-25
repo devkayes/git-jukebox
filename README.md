@@ -51,7 +51,7 @@ Without a token, GitHub allows 60 API requests an hour **per IP address**. Every
 The jukebox goes easy on it:
 
 - it asks `/rate_limit` first (free) and tells you plainly when the budget is empty, how much was used and when it resets,
-- a song is the latest 15 commits, in **one** request; older history (up to 300) loads only when you tap 📼,
+- a song is the latest 100 commits, in **one** request (GitHub's page size); older history (up to 300) loads only when you tap 📼,
 - each repo is kept in localStorage for 30 minutes, so reloads and shared links cost nothing,
 - the 🎧 demo plays a saved song with no GitHub requests at all.
 

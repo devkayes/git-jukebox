@@ -92,11 +92,11 @@ function fakeApi(total, { remaining = 60, failPage = 0, failWith } = {}) {
 const R = { owner: 'o', name: 'r', full: 'o/r' };
 const opts = (fetchImpl, want = MAX_COMMITS) => ({ fetchImpl, useCache: false, want });
 
-test('by default a load is one request for the latest 15 commits', async () => {
+test('by default a load is one request for the latest 100 commits', async () => {
   const { fetchImpl, calls, apiCalls } = fakeApi(450);
   const out = await fetchCommits(R, { fetchImpl, useCache: false });
   assert.equal(apiCalls(), 1);
-  assert.match(calls.at(-1), /per_page=15&page=1$/);
+  assert.match(calls.at(-1), /per_page=100&page=1$/);
   assert.equal(out.commits.length, QUICK_COMMITS);
   assert.equal(out.commits.at(-1).message, 'commit 450');
   assert.equal(out.complete, false);
@@ -186,7 +186,7 @@ test('a second load of the same repo comes from the cache with no requests', asy
     assert.equal(again.commits.length, 42);
     const quick = await fetchCommits(R, { fetchImpl });
     assert.equal(calls.length, before, 'a quick load reuses the deeper copy');
-    assert.equal(quick.commits.length, 15);
+    assert.equal(quick.commits.length, 42);
     assert.equal(quick.commits.at(-1).message, 'commit 42');
     assert.equal(readCache(R, Date.now() + 31 * 60 * 1000), null, 'expires after 30 minutes');
   } finally {

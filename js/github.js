@@ -4,12 +4,12 @@
 // mobile network many people share one IP, so the budget can be gone before
 // you've made a single request. To be kind to it we:
 //   - ask /rate_limit first (that call is free) and say plainly if it's empty,
-//   - by default fetch only the latest 15 commits, in a single request,
+//   - by default fetch the latest 100 commits, in a single request,
 //   - fetch deeper history (up to 300, 100 per request) only when asked,
 //   - fetch fewer pages when only a few requests are left,
 //   - cache each repo in localStorage for 30 minutes.
 
-export const QUICK_COMMITS = 15;
+export const QUICK_COMMITS = 100;
 export const MAX_COMMITS = 300;
 const PER_PAGE = 100;
 const CACHE_PREFIX = 'git-jukebox:cache:';
