@@ -79,7 +79,7 @@ function floatNote(hue) {
   const s = document.createElement('span');
   s.textContent = ['♪', '♫', '♬', '🎵', '🎶'][Math.floor(Math.random() * 5)];
   s.style.left = `${5 + Math.random() * 90}%`;
-  s.style.color = `hsl(${hue} 95% 65%)`;
+  s.style.color = `hsl(${hue} 60% 72%)`;
   ui.bgNotes.appendChild(s);
   setTimeout(() => s.remove(), 2700);
 }
@@ -327,7 +327,7 @@ function drawViz() {
   for (let i = 0; i < bars; i++) {
     const v = vizData ? vizData[Math.floor((i / bars) * vizData.length * 0.75)] / 255 : 0;
     const bh = Math.max(4, v * (h - 12));
-    vizCtx.fillStyle = `hsl(${(hue + i * 4) % 360} 95% ${55 + v * 15}%)`;
+    vizCtx.fillStyle = `hsl(${(hue + i * 3) % 360} 62% ${84 - v * 14}%)`;
     vizCtx.beginPath();
     vizCtx.roundRect ? vizCtx.roundRect(i * (bw + gap), h - bh, bw, bh, 4) : vizCtx.rect(i * (bw + gap), h - bh, bw, bh);
     vizCtx.fill();
