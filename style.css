@@ -237,6 +237,13 @@ a { color: var(--rose-deep); }
 .tracks .one { background: #fff; border: 2px solid var(--card-edge); color: var(--ink); border-radius: 50%; width: 30px; height: 30px; cursor: pointer; }
 .tracks .one:hover { border-color: var(--rose); }
 
+/* ---------- how it works ---------- */
+.about { position: relative; z-index: 1; max-width: 680px; margin: 34px auto 20px; padding: 0 20px; color: var(--ink); line-height: 1.6; }
+.about h2 { font-family: 'Fredoka', 'Nunito', sans-serif; font-weight: 600; font-size: 1.5rem; margin: 0 0 8px; text-align: center; }
+.about p { text-align: center; margin: 0 0 12px; }
+.about ul { margin: 0; padding-left: 20px; }
+.about li { margin: 6px 0; }
+
 footer { position: relative; z-index: 1; text-align: center; color: var(--muted); font-size: 0.85rem; padding: 10px 16px 40px; }
 
 .toast {

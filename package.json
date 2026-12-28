@@ -1,7 +1,24 @@
 {
   "name": "git-jukebox",
   "version": "1.0.0",
-  "description": "Every commit has a song. Paste a GitHub repo and hear its history.",
+  "description": "Turn a GitHub repo's commit history into music in your browser. Every commit plays its own tune.",
+  "keywords": [
+    "git",
+    "github",
+    "commits",
+    "commit-history",
+    "music",
+    "generative-music",
+    "sonification",
+    "web-audio",
+    "mp3"
+  ],
+  "homepage": "https://git-jukebox.vercel.app/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devkayes/git-jukebox.git"
+  },
+  "author": "Emrul Kayes (https://kayes.dev)",
   "private": true,
   "type": "module",
   "scripts": {

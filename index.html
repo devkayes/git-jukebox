@@ -3,12 +3,52 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>git-jukebox · every commit has a song</title>
-  <meta name="description" content="Paste a GitHub repo and hear its history. Every commit plays its own little tune." />
-  <meta property="og:title" content="git-jukebox" />
-  <meta property="og:description" content="Every commit has a song. Paste a GitHub repo and press play." />
+  <title>git-jukebox: turn GitHub commits into music</title>
+  <meta name="description" content="Paste a public GitHub repo and hear its commit history as a song. Every commit plays its own tune. Free, open source, no sign-up, and you can download the MP3." />
+  <link rel="canonical" href="https://git-jukebox.vercel.app/" />
+  <meta name="author" content="Emrul Kayes" />
   <meta name="theme-color" content="#f8e9ee" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎶</text></svg>" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="git-jukebox" />
+  <meta property="og:url" content="https://git-jukebox.vercel.app/" />
+  <meta property="og:title" content="git-jukebox: turn GitHub commits into music" />
+  <meta property="og:description" content="Paste a public GitHub repo and hear its commit history as a song. Every commit plays its own tune. Free, open source, no sign-up, and you can download the MP3." />
+  <meta property="og:image" content="https://git-jukebox.vercel.app/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="git-jukebox playing the commits of a GitHub repo on a record player" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="git-jukebox: turn GitHub commits into music" />
+  <meta name="twitter:description" content="Paste a public GitHub repo and hear its commit history as a song. Every commit plays its own tune. Free, open source, no sign-up, and you can download the MP3." />
+  <meta name="twitter:image" content="https://git-jukebox.vercel.app/og-image.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "git-jukebox",
+  "url": "https://git-jukebox.vercel.app/",
+  "description": "Paste a public GitHub repo and hear its commit history as a song. Every commit plays its own tune. Free, open source, no sign-up, and you can download the MP3.",
+  "image": "https://git-jukebox.vercel.app/og-image.png",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript and the Web Audio API",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "license": "https://opensource.org/license/mit",
+  "sameAs": "https://github.com/devkayes/git-jukebox",
+  "author": {
+    "@type": "Person",
+    "name": "Emrul Kayes",
+    "url": "https://kayes.dev"
+  }
+}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
@@ -104,6 +144,16 @@
       <ol class="tracks" id="tracks"></ol>
     </section>
   </main>
+
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">How your commits become music</h2>
+    <p>git-jukebox reads a public GitHub repo's commit history and plays it as a song, right in your browser.</p>
+    <ul>
+      <li><strong>Every repo has its own song.</strong> Its name sets the key, mood, chords and tempo.</li>
+      <li><strong>Every commit has its own tune.</strong> Its hash picks the notes. Features sound happy, fixes sound minor, and reverts play backwards.</li>
+      <li><strong>Take it with you.</strong> Share a link to the song, or download it as an MP3.</li>
+    </ul>
+  </section>
 
   <footer>
     <p>No backend, no tracking. Notes come from each commit's hash, so a commit always plays the same tune.</p>

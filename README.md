@@ -1,6 +1,10 @@
 # 🎶 git-jukebox
 
-**Every commit has a song.** Paste a GitHub repo, press play, and listen to its history one commit at a time.
+**Turn GitHub commits into music.** Paste a public GitHub repo, press play, and listen to its commit history as a song, one commit at a time. You can save it as an MP3 too.
+
+**[▶ Play it at git-jukebox.vercel.app](https://git-jukebox.vercel.app)**
+
+[![git-jukebox playing a repo's commit history on a record player](docs/screenshot.png)](https://git-jukebox.vercel.app)
 
 No backend, no sign-up, no build step. It's just a static page that talks to GitHub's public API from your browser and makes noise with the Web Audio API.
 
@@ -9,9 +13,7 @@ No backend, no sign-up, no build step. It's just a static page that talks to Git
 - **Live:** https://git-jukebox.vercel.app
 - **Try it:** https://git-jukebox.vercel.app/?repo=vercel/ms
 
-<!-- Drop a screenshot or GIF here: ![git-jukebox in action](docs/demo.gif) -->
-
-## 🎵 How a commit becomes music
+## 🎵 How a Git commit becomes music
 
 The sound is soft and cozy on purpose: electric piano, music box, warm pads and nylon plucks, a quiet chord underneath, a little reverb, a gentle heartbeat instead of drums, and an unhurried 68 to 87 bpm.
 
@@ -37,7 +39,7 @@ Play the latest 100 commits (one GitHub request; tap 📼 for up to 300), try th
 
 **Keys:** `Space` play or pause, `←` `→` previous or next commit.
 
-## 🚀 Run it locally
+## 🚀 Run git-jukebox locally
 
 ```bash
 npm run dev     # serves the folder on http://localhost:5173
@@ -50,7 +52,7 @@ Any static server works, because the page uses ES modules (opening `index.html` 
 
 Import the repo in [Vercel](https://vercel.com/new), keep the defaults (framework: **Other**, no build command) and press Deploy. Netlify, GitHub Pages and Cloudflare Pages work the same way.
 
-## 🔑 Rate limits
+## 🔑 GitHub API rate limits
 
 Without a token, GitHub allows 60 API requests an hour **per IP address**. Everyone on the same connection shares that, and on mobile data one IP can serve a lot of people, so the limit can be used up before you've loaded anything.
 
