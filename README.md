@@ -33,6 +33,8 @@ Inside that song, **each commit plays its own little tune** from its SHA:
 
 Play the latest 100 commits (one GitHub request; tap 📼 for up to 300), try the 🎧 demo, skip around, play a single commit with ♪, change the speed and volume, and share a link like `?repo=owner/name`.
 
+**Take it with you:** ⬇️ Download MP3 saves the loaded song at the speed you picked. It's made in your browser, nothing is uploaded.
+
 **Keys:** `Space` play or pause, `←` `→` previous or next commit.
 
 ## 🚀 Run it locally
@@ -69,6 +71,9 @@ style.css        the neon
 js/github.js     reads commits from the GitHub API
 js/music.js      turns a commit into notes (pure functions)
 js/audio.js      a tiny Web Audio synth and drum kit
+js/export.js     renders the song and saves it as an MP3
+js/mp3-worker.js encodes the MP3 off the main thread
+js/vendor/       lamejs, the MP3 encoder (LGPL-3.0)
 js/app.js        player, visualizer and UI
 demo.json        a saved song so the demo works without GitHub
 test/            node:test unit tests
@@ -76,4 +81,4 @@ test/            node:test unit tests
 
 ## License
 
-MIT, made for fun by [Kayes](https://kayes.dev).
+MIT, made for fun by [Kayes](https://kayes.dev). The bundled MP3 encoder, [lamejs](https://www.npmjs.com/package/@breezystack/lamejs), is LGPL-3.0.

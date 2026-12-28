@@ -1,6 +1,7 @@
 import { parseRepo, fetchCommits, QUICK_COMMITS, MAX_COMMITS } from './github.js';
 import { commitToMotif, songStyle, KINDS } from './music.js';
 import { Synth } from './audio.js';
+import { songToMp3, mp3Name } from './export.js';
 
 const TOKEN_KEY = 'git-jukebox:token';
 const $ = (id) => document.getElementById(id);
@@ -12,7 +13,7 @@ const ui = {
   kind: $('now-kind'), sha: $('now-sha'), msg: $('now-msg'), avatar: $('now-avatar'),
   author: $('now-author'), date: $('now-date'),
   play: $('btn-play'), stop: $('btn-stop'), prev: $('btn-prev'), next: $('btn-next'),
-  speed: $('speed'), volume: $('volume'), share: $('btn-share'),
+  speed: $('speed'), volume: $('volume'), share: $('btn-share'), download: $('btn-download'),
   bar: $('progress-bar'), counter: $('counter'), repoName: $('repo-name'), songId: $('song-id'), more: $('btn-more'), demo: $('btn-demo'),
   viz: $('viz'), legend: $('legend'), tracks: $('tracks'), bgNotes: document.querySelector('.bg-notes'),
 };
@@ -30,6 +31,7 @@ const state = {
   timer: null,
   synth: null,
   loading: false,
+  saving: false,
 };
 
 // ---------- helpers ----------
@@ -391,6 +393,31 @@ ui.share.addEventListener('click', async () => {
     }
   } catch {
     prompt('Copy this link:', url.href);
+  }
+});
+
+ui.download.addEventListener('click', async () => {
+  if (!state.repo || !state.motifs.length || state.saving) return;
+  // Hold on to this song, in case another repo is loaded while it's being saved.
+  const { repo, motifs } = state;
+  const label = ui.download.textContent;
+  state.saving = true;
+  ui.download.disabled = true;
+  ui.download.textContent = '⏳ 0%';
+  try {
+    const blob = await songToMp3(motifs, stepDur(), (p) => { ui.download.textContent = `⏳ ${Math.round(p * 100)}%`; });
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: mp3Name(repo) });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    toast('Your song is saved! 🎶');
+  } catch {
+    say('Couldn\'t make the MP3 in this browser. Try again, or try another browser.', 'error');
+  } finally {
+    state.saving = false;
+    ui.download.disabled = false;
+    ui.download.textContent = label;
   }
 });
 

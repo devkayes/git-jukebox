@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseRepo, fetchCommits, slimCommit, readCache, MAX_COMMITS, QUICK_COMMITS } from '../js/github.js';
 import { commitKind, commitToMotif, songStyle, STEPS_PER_COMMIT } from '../js/music.js';
+import { timeline, planChunks, mp3Name, RATE } from '../js/export.js';
 
 test('parseRepo understands the usual ways people paste a repo', () => {
   for (const input of [
@@ -237,4 +238,23 @@ test('slimCommit copes with commits that have no GitHub user', () => {
   assert.equal(c.author, 'Ghost');
   assert.equal(c.parents, 2);
   assert.equal(c.short, 'abc1234');
+});
+
+test('the MP3 plan covers the whole song with no gaps or overlaps', () => {
+  const motifs = Array.from({ length: 300 }, (_, i) => commitToMotif({ ...sample, sha: `${i}`.padStart(40, 'a') }, songStyle('vercel/ms'), i));
+  const { starts, seconds } = timeline(motifs, 0.2);
+  assert.equal(starts.length, 300);
+  assert.ok(seconds > starts[299] + STEPS_PER_COMMIT * 0.2);
+  const chunks = planChunks(seconds);
+  assert.equal(chunks[0].from, 0);
+  assert.equal(chunks[0].lead, 0);
+  for (let i = 1; i < chunks.length; i++) {
+    assert.equal(chunks[i].from, chunks[i - 1].to);
+    assert.ok(chunks[i].lead > 0);
+  }
+  assert.equal(chunks.at(-1).to, Math.ceil(seconds * RATE));
+});
+
+test('the MP3 is named after the repo', () => {
+  assert.equal(mp3Name(parseRepo('vercel/ms')), 'vercel-ms-git-jukebox.mp3');
 });

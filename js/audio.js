@@ -15,9 +15,11 @@ const VOICES = {
 };
 
 export class Synth {
-  constructor() {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new Ctx();
+  // With no arguments this plays through the speakers. The MP3 export passes its own
+  // OfflineAudioContext, plus the shared room and noise so every chunk sounds the same.
+  constructor({ ctx: given, room, noise } = {}) {
+    const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
+    this.ctx = given || new Ctx();
     const { ctx } = this;
 
     // mix -> warm low-pass -> (dry + reverb) -> limiter -> volume -> analyser -> speakers
@@ -31,7 +33,8 @@ export class Synth {
     this.wet = ctx.createGain();
     this.wet.gain.value = 0.32;
     this.reverb = ctx.createConvolver();
-    this.reverb.buffer = this.makeRoom(2.6);
+    this.room = room || this.makeRoom(2.6);
+    this.reverb.buffer = this.room;
     this.limiter = ctx.createDynamicsCompressor();
     this.limiter.threshold.value = -18;
     this.limiter.knee.value = 12;
@@ -48,7 +51,7 @@ export class Synth {
     this.warmth.connect(this.reverb).connect(this.wet).connect(this.limiter);
     this.limiter.connect(this.volume).connect(this.analyser).connect(ctx.destination);
 
-    this.noise = this.makeNoise();
+    this.noise = noise || this.makeNoise();
     this.newBus();
   }
 
