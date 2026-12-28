@@ -4,7 +4,9 @@
 
 **[▶ Play it at git-jukebox.vercel.app](https://git-jukebox.vercel.app)**
 
-[![git-jukebox playing a repo's commit history on a record player](docs/gallery-1-hero.png)](https://git-jukebox.vercel.app)
+[![git-jukebox playing the commit history of its own GitHub repo](docs/demo.gif)](https://git-jukebox.vercel.app/docs/demo.mp4)
+
+🔊 **[Watch it with sound](https://git-jukebox.vercel.app/docs/demo.mp4)** (16 seconds)
 
 No backend, no sign-up, no build step. It's just a static page that talks to GitHub's public API from your browser and makes noise with the Web Audio API.
 
